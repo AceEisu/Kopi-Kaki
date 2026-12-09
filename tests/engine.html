@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><pre id="out"></pre>
+<script>window.__errs=[];window.onerror=(m,s,l,c)=>{__errs.push(m+" @"+s+":"+l)}</script>
+<script src="../js/i18n.js"></script><script src="../js/data.js"></script><script src="../js/engine.js"></script><script src="../js/services.js"></script>
+<script>
+const out=[];const E=KK.engine;
+const ctx={now:new Date(2026,11,10,13,0),loc:{lat:1.332,lng:103.851},interests:{cooking:1,music:1},rain:false,plannedKeys:new Set(),name:"Mdm Tan"};
+const qs=[["en","anything to do this afternoon?"],["en","cooking class near me"],["en","it's raining, something indoors tomorrow morning"],["en","I'm bored, want to meet people, free please"],["zh","今天下午有什么好玩的？"],["zh","明天早上想去公园打太极"],["ms","ada aktiviti masak petang ini?"],["ms","saya bosan, nak jumpa kawan hujung minggu"],["ta","இன்று மதியம் என்ன செய்யலாம்?"],["ta","நாளை காலை நடைக்குப் போகலாமா"],["en","hello"],["en","sing karaoke tonight"]];
+for(const [l,q] of qs){const r=E.recommend(q,ctx,3);out.push(`[${l}] ${q}\n  win=${r.win.key} widened=${r.widened} interests=${r.parsed.interests} indoor=${r.parsed.indoor} social=${r.parsed.social} free=${r.parsed.free}\n  -> ${r.items.map(o=>o.act.id+" "+E.fmtWhen(o.start,l,ctx.now)+" "+(o.km||0).toFixed(1)+"km").join(" | ")}\n  reply: ${E.localReply(r,ctx,l)}`)}
+out.push("titles: "+E.extractInterests("Cantonese opera highlights; 10-minute claypot chicken rice; balcony vegetable gardening; Singapore history"));
+out.push("false-positive check (should be empty): "+E.extractInterests("happy start great singapore heart"));
+const plan={actId:"kueh-bishan",start:new Date(2026,11,11,15,0).toISOString()};
+for(const l of ["en","zh","ms","ta"]) out.push(`family ${l}: `+E.familyMessage({type:"invite",lang:l,to:l==="en"?"Wei Ling":"",me:"Mum",plan}));
+out.push("hi: "+E.familyMessage({type:"invite",lang:"en",to:"",me:"",plan:null}));
+// key coverage
+for(const l of ["zh","ms","ta"]){const miss=Object.keys(KK.STRINGS.en).filter(k=>!(k in KK.STRINGS[l]));out.push(`missing ${l}: ${miss.join(",")||"none"}`)}
+out.push("links: "+KK.links.whatsapp("hi there","+65 9123 4567")+"  "+KK.links.sms("x","+6591234567"));
+out.push("ERRORS: "+JSON.stringify(__errs));
+document.getElementById("out").textContent=out.join("\n");
+</script>
+<script>document.getElementById("out").textContent+="\nDETECT: "+["我想唱歌","இன்று மதியம்","saya nak masak petang ini","anything this afternoon?","ok"].map(x=>x+"="+KK.engine.detectLang(x)).join(" | ")</script>

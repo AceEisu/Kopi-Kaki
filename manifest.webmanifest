@@ -1,0 +1,19 @@
+{
+  "name": "Kopi Kaki",
+  "short_name": "Kopi Kaki",
+  "description": "Find something nice to do nearby, by voice, in English, 中文, Bahasa Melayu or தமிழ்.",
+  "start_url": "./#/chat",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fbf5ec",
+  "theme_color": "#6f4128",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    { "name": "My plans", "url": "./#/plans" },
+    { "name": "Family", "url": "./#/family" }
+  ]
+}
