@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kopi Kaki — prototype</title>
+<style>
+  :root { --bg:#111; --card:#1d1d1d; --lime:#c6f432; --text:#f2f2f2; --muted:#9a9a9a; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:20px 24px; border-bottom:1px solid #2a2a2a; display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:22px; color:var(--lime); }
+  header span { color:var(--muted); font-size:14px; }
+  main { max-width:820px; margin:0 auto; padding:24px; }
+  .steps { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:20px; }
+  .step { background:var(--card); border-radius:10px; padding:10px; font-size:13px; color:var(--muted); text-align:center; }
+  .step.active { color:#111; background:var(--lime); font-weight:600; }
+  .step.done { color:var(--lime); }
+  .panel { background:var(--card); border-radius:14px; padding:22px; margin-bottom:16px; }
+  h2 { margin:0 0 8px; font-size:18px; }
+  p { line-height:1.5; }
+  .muted { color:var(--muted); font-size:14px; }
+  input[type=text], select { width:100%; padding:12px; border-radius:10px; border:1px solid #333; background:#111; color:var(--text); font-size:16px; }
+  .row { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+  button { padding:12px 18px; border-radius:10px; border:0; background:var(--lime); color:#111; font-weight:600; font-size:15px; cursor:pointer; }
+  button.secondary { background:#333; color:var(--text); }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  .tags { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .tag { background:#2a2a2a; border-radius:999px; padding:6px 12px; font-size:14px; }
+  .card { border:1px solid #333; border-radius:12px; padding:16px; margin-top:12px; }
+  .card h3 { margin:0 0 6px; font-size:16px; }
+  .badge { display:inline-block; font-size:12px; color:#111; background:var(--lime); border-radius:6px; padding:2px 8px; margin-left:6px; }
+  .nudge { background:#0f1a00; border-left:4px solid var(--lime); padding:14px; border-radius:8px; margin-top:12px; white-space:pre-line; }
+  .note { font-size:12px; color:var(--muted); margin-top:20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Kopi Kaki</h1>
+  <span>AI that turns a long scroll into a reason to go out. Prototype with sample data.</span>
+</header>
+
+<main>
+  <div class="steps">
+    <div class="step" id="s1">1 · Talk</div>
+    <div class="step" id="s2">2 · Understand</div>
+    <div class="step" id="s3">3 · Match</div>
+    <div class="step" id="s4">4 · Connect</div>
+  </div>
+
+  <!-- STEP 1 -->
+  <section class="panel" id="p1">
+    <h2>What would you like to do this afternoon?</h2>
+    <p class="muted">Speak or type. Voice works in Chrome and Edge. Pick the language you speak.</p>
+    <select id="lang">
+      <option value="zh-CN">中文 (Mandarin)</option>
+      <option value="ms-MY">Bahasa Melayu</option>
+      <option value="ta-IN">தமிழ் (Tamil)</option>
+      <option value="en-SG">English</option>
+    </select>
+    <div class="row">
+      <button id="micBtn" class="secondary">🎤 Speak</button>
+    </div>
+    <input type="text" id="query" placeholder="e.g. Anything to do this afternoon?" style="margin-top:12px">
+    <div class="row">
+      <button id="askBtn">Find something</button>
+    </div>
+    <p class="muted" id="heard"></p>
+  </section>
+
+  <!-- STEP 2 -->
+  <section class="panel" id="p2" hidden>
+    <h2>What she watches</h2>
+    <p class="muted">Paste a few video titles (or tap the samples). The app turns them into interest tags. This prototype uses keyword matching; the real version will use an LLM that returns JSON tags.</p>
+    <input type="text" id="titles" placeholder="e.g. Cantonese opera highlights; 10-minute claypot chicken rice; balcony vegetable gardening">
+    <div class="row">
+      <button class="secondary" onclick="fillSample()">Use sample titles</button>
+      <button id="tagBtn">Extract interests</button>
+    </div>
+    <div class="tags" id="tagList"></div>
+  </section>
+
+  <!-- STEP 3 -->
+  <section class="panel" id="p3" hidden>
+    <h2>Nearby this afternoon</h2>
+    <p class="muted">Sorted by shared interests and distance. Sample activities only.</p>
+    <div id="matches"></div>
+  </section>
+
+  <!-- STEP 4 -->
+  <section class="panel" id="p4" hidden>
+    <h2>Tell family, if she agrees</h2>
+    <label class="muted"><input type="checkbox" id="consent"> She agrees to share an invite with family</label>
+    <div class="row">
+      <button id="nudgeBtn" disabled>Draft conversation starter</button>
+    </div>
+    <div class="nudge" id="nudge" hidden></div>
+    <p class="muted">Family receives a conversation starter, never a screen-time report.</p>
+  </section>
+
+  <p class="note">Prototype. Sample activities are placeholders, not real listings. No data leaves this page. Audio is processed by your browser. The LLM step is simulated here.</p>
+</main>
+
+<script>
+// ---- Sample data (placeholder) ----
+const ACTIVITIES = [
+  { id:1, name:"Cooking class: Nyonya kueh", place:"Sample Active Ageing Centre", when:"Thu 3:00 pm", km:0.8, mobility:"easy", tags:["cooking","kueh","food"] },
+  { id:2, name:"Cantonese opera appreciation", place:"Sample Community Club", when:"Wed 2:30 pm", km:1.5, mobility:"easy", tags:["cantonese opera","music","culture"] },
+  { id:3, name:"Balcony gardening circle", place:"Sample Neighbourhood Garden", when:"Sat 9:00 am", km:1.2, mobility:"easy", tags:["gardening","plants"] },
+  { id:4, name:"Tai chi at the park", place:"Sample Park Corner", when:"Daily 7:00 am", km:0.5, mobility:"easy", tags:["exercise","tai chi"] }
+];
+
+const KEYWORDS = {
+  "cooking": ["cooking","recipe","kueh","chicken rice","bake","food"],
+  "cantonese opera": ["opera","cantonese","drama","chinese drama"],
+  "gardening": ["garden","plant","balcony"],
+  "exercise": ["tai chi","yoga","exercise","stretch"],
+  "music": ["song","music","karaoke"],
+  "culture": ["history","culture","heritage"],
+  "plants": ["plant","flower"]
+};
+
+let interests = [];
+
+// ---- Step navigation ----
+function show(n){
+  [1,2,3,4].forEach(i=>{
+    document.getElementById("p"+i).hidden = (i!==n) && (i>n);
+    const s=document.getElementById("s"+i);
+    s.classList.toggle("active", i===n);
+    s.classList.toggle("done", i<n);
+  });
+}
+
+// ---- Step 1: voice or text ----
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+document.getElementById("micBtn").onclick = () => {
+  if(!SR){ document.getElementById("heard").textContent="Voice not supported in this browser. Please type."; return; }
+  const r = new SR();
+  r.lang = document.getElementById("lang").value;
+  r.onresult = e => { const t=e.results[0][0].transcript; document.getElementById("query").value=t; document.getElementById("heard").textContent="Heard: "+t; };
+  r.onerror = () => { document.getElementById("heard").textContent="Could not hear that. Please type or try again."; };
+  r.start();
+};
+
+document.getElementById("askBtn").onclick = () => {
+  const q = document.getElementById("query").value.trim();
+  if(!q){ document.getElementById("heard").textContent="Please say or type your request."; return; }
+  speak("Here is something you can do this afternoon.");
+  show(2);
+};
+
+function speak(text){
+  if(!("speechSynthesis" in window)) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = document.getElementById("lang").value;
+  speechSynthesis.speak(u);
+}
+
+// ---- Step 2: interest tags (keyword stub for the LLM) ----
+function fillSample(){
+  document.getElementById("titles").value = "Cantonese opera highlights; 10-minute claypot chicken rice; balcony vegetable gardening";
+}
+document.getElementById("tagBtn").onclick = () => {
+  const text = document.getElementById("titles").value.toLowerCase();
+  interests = Object.keys(KEYWORDS).filter(tag => KEYWORDS[tag].some(k => text.includes(k)));
+  document.getElementById("tagList").innerHTML = interests.length
+    ? interests.map(t=>`<span class="tag">${t}</span>`).join("")
+    : `<span class="muted">No clear interests yet. Try other titles.</span>`;
+  if(interests.length){ setTimeout(()=>{ renderMatches(); show(3); }, 400); }
+};
+
+// ---- Step 3: match by overlap, then distance ----
+function renderMatches(){
+  const scored = ACTIVITIES
+    .filter(a => a.mobility === "easy")
+    .map(a => ({ ...a, score: a.tags.filter(t => interests.includes(t) || interests.some(i=>i.includes(t)||t.includes(i))).length }))
+    .sort((a,b) => b.score - a.score || a.km - b.km);
+
+  document.getElementById("matches").innerHTML = scored.map((a,i)=>`
+    <div class="card">
+      <h3>${a.name}${i===0?'<span class="badge">Best match</span>':''}</h3>
+      <div class="muted">${a.place} · ${a.when} · ${a.km} km away · shared interests: ${a.score}</div>
+      <div class="row"><button class="secondary" onclick="pick(${a.id})">I'll go</button></div>
+    </div>`).join("");
+  speak(`Best match: ${scored[0].name} at ${scored[0].when}.`);
+}
+
+let chosen = null;
+function pick(id){
+  chosen = ACTIVITIES.find(a=>a.id===id);
+  document.getElementById("nudgeBtn").disabled = false;
+  show(4);
+}
+
+// ---- Step 4: family nudge (no screen-time numbers, ever) ----
+document.getElementById("consent").onchange = e => {
+  document.getElementById("nudgeBtn").disabled = !(e.target.checked && chosen);
+};
+document.getElementById("nudgeBtn").onclick = () => {
+  const text = `Mum is going to "${chosen.name}" at ${chosen.place}, ${chosen.when}. Would you like to join her, or ask her how it went?`;
+  const box = document.getElementById("nudge");
+  box.textContent = text;
+  box.hidden = false;
+};
+
+show(1);
+</script>
+</body>
+</html>
